@@ -3,6 +3,7 @@
 #include <string>
 #include <filesystem>
 #include <studentlib.h>
+#include <immintrin.h>
 
 namespace solution {
 namespace {
@@ -25,8 +26,18 @@ std::string compute(const std::string &x_path, const std::string &y_path, float 
     auto x = read_vec(x_path, n);
     auto y = read_vec(y_path, n);
 
-    // write code here
+    __m512d a_v = _mm512_set1_pd(static_cast<double>(alpha));
 
+    int i = 0;
+    for (i = 0; i + 7 <= n; i += 8) {
+        __m512d x_v = _mm512_loadu_pd(&x[i]);
+        __m512d y_v = _mm512_loadu_pd(&y[i]);
+        y_v = _mm512_fmadd_pd(x_v, a_v, y_v);
+        _mm512_storeu_pd(&y[i], y_v);
+    }
+    for (; i < n; ++i) {
+        y[i] = static_cast<double>(alpha) * x[i] + y[i];
+    }
     return write_vec(y);
 }
 } // namespace solution
